@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal AI Chat</title>
+    <style>
+        :root {
+            --bg-color: #212121;
+            --chat-bg: #2f2f2f;
+            --user-msg: #303030;
+            --ai-msg: #171717;
+            --text-color: #ececec;
+            --accent-color: #10a37f;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Header / API Key Section */
+        header {
+            background-color: var(--chat-bg);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #444;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.2rem;
+        }
+
+        .api-settings {
+            display: flex;
+            gap: 10px;
+        }
+
+        .api-settings input {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #555;
+            background: var(--bg-color);
+            color: white;
+            width: 250px;
+        }
+
+        /* Chat Display Area */
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 8px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .user-message {
+            background-color: var(--user-msg);
+            align-self: flex-end;
+            border-bottom-right-radius: 0;
+        }
+
+        .ai-message {
+            background-color: var(--ai-msg);
+            align-self: flex-start;
+            border-bottom-left-radius: 0;
+            border: 1px solid #333;
+        }
+
+        .system-message {
+            background-color: transparent;
+            color: #ff6b6b;
+            align-self: center;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        /* Input Area */
+        #input-container {
+            padding: 20px;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+        }
+
+        .input-box {
+            display: flex;
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--chat-bg);
+            border-radius: 10px;
+            padding: 10px;
+            border: 1px solid #555;
+        }
+
+        .input-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1rem;
+            padding: 10px;
+            outline: none;
+        }
+
+        .input-box button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .input-box button:hover {
+            background-color: #0e906f;
+        }
+
+        .input-box button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Universal AI</h1>
+        <div class="api-settings">
+            <input type="password" id="api-key-input" placeholder="Paste your API Key here...">
+        </div>
+    </header>
+
+    <div id="chat-container">
+        <div class="message ai-message">
+            Hello! I am ready to help. Please enter your API key in the top right corner, then send me a message!
+        </div>
+    </div>
+
+    <div id="input-container">
+        <div class="input-box">
+            <input type="text" id="user-input" placeholder="Message Universal AI..." autocomplete="off">
+            <button id="send-btn">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const apiKeyInput = document.getElementById('api-key-input');
+
+        // This example uses the standard OpenAI API structure. 
+        // If you are using a different provider, you will need to change the API_URL and the JSON body.
+        const API_URL = 'https://api.openai.com/v1/chat/completions';
+
+        // Function to add a message to the chat UI
+        function appendMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message');
+            
+            if (sender === 'user') {
+                messageDiv.classList.add('user-message');
+            } else if (sender === 'ai') {
+                messageDiv.classList.add('ai-message');
+            } else {
+                messageDiv.classList.add('system-message');
+            }
+
+            messageDiv.innerText = text;
+            chatContainer.appendChild(messageDiv);
+            
+            // Scroll to the bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Function to handle the API request
+        async function fetchAIResponse(userText, apiKey) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-3.5-turbo', // You can change this to gpt-4 if you have access
+                        messages: [{ role: 'user', content: userText }]
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || 'API request failed');
+                }
+
+                const data = await response.json();
+                const aiText = data.choices[0].message.content;
+                appendMessage(aiText, 'ai');
+
+            } catch (error) {
+                appendMessage(`Error: ${error.message}`, 'system');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerText = 'Send';
+            }
+        }
+
+        // Main function to handle sending a message
+        function handleSend() {
+            const text = userInput.value.trim();
+            const apiKey = apiKeyInput.value.trim();
+
+            if (!text) return;
+
+            if (!apiKey) {
+                appendMessage("System: Please enter your API key at the top first.", 'system');
+                return;
+            }
+
+            // 1. Show user message
+            appendMessage(text, 'user');
+            userInput.value = '';
+
+            // 2. Set loading state
+            sendBtn.disabled = true;
+            sendBtn.innerText = 'Thinking...';
+
+            // 3. Call API
+            fetchAIResponse(text, apiKey);
+        }
+
+        // Event Listeners
+        sendBtn.addEventListener('click', handleSend);
+
+        // Allow pressing 'Enter' to send
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSend();
+            }
+        });
+    </script>
+</body>
+</html>
